@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>人生 5200 格 </title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            --ios: cubic-bezier(0.4, 0, 0.2, 1);
+            --bg: #f5f5f7; --card: #ffffff; --text: #1d1d1f; 
+            --accent: #006039; --happy: #ffd32a; --hard: #8e8e93; 
+            --past: #e8e8ed; --future: #ffffff; --border: rgba(0,0,0,0.15);
+        }
+        [data-theme="dark"] {
+            --bg: #000; --card: #1c1c1e; --text: #f5f5f7; 
+            --accent: #32d74b; --past: #2c2c2e; --future: #161617; 
+            --border: rgba(255,255,255,0.18);
+        }
+
+        html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, sans-serif; transition: background 0.8s var(--ios); overflow-x: hidden; }
+        section { height: 100vh; width: 100vw; scroll-snap-align: start; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* 固定主题切换 */
+        .theme-toggle-fixed {
+            position: fixed; right: 25px; top: 25px; width: 44px; height: 44px; border-radius: 50%; 
+            background: var(--card); border: 1px solid var(--border); cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 18px; 
+            z-index: 2000; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        /* 引导页 */
+        .intro-page { justify-content: center; align-items: center; text-align: center; }
+        .intro-content { max-width: 600px; padding: 20px; animation: fadeInUp 1.2s var(--ios); }
+        .intro-title { font-size: 2.2rem; font-weight: 800; color: var(--accent); margin-bottom: 20px; }
+        .intro-text { font-size: 1rem; line-height: 2; opacity: 0.7; margin-bottom: 40px; }
+
+        /* 侧边滑块 */
+        .side-ctrl { 
+            position: fixed; right: 25px; top: 50%; transform: translateY(-50%); 
+            display: flex; flex-direction: column; align-items: center; gap: 15px; 
+            z-index: 900; opacity: 0; pointer-events: none; transition: opacity 0.5s ease;
+        }
+        .side-ctrl.show { opacity: 1; pointer-events: auto; }
+        .zoom-panel { height: 280px; width: 48px; background: var(--card); border-radius: 24px; border: 1px solid var(--border); display: flex; flex-direction: column-reverse; align-items: center; justify-content: space-between; padding: 25px 0; box-shadow: 0 8px 30px rgba(0,0,0,0.05); }
+        .v-slider-box { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; height: 180px; }
+        input[type="range"].v-range { -webkit-appearance: slider-vertical; width: 40px; height: 160px; background: transparent; cursor: pointer; outline: none; z-index: 910; }
+        input[type="range"].v-range::-webkit-slider-runnable-track { background: var(--border); width: 3px; border-radius: 2px; }
+        input[type="range"].v-range::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 40px; opacity: 0; }
+        .clock-icon { position: absolute; pointer-events: none; font-size: 26px; z-index: 920; transition: transform 0.3s var(--spring); }
+
+        /* 主地图区 */
+        .map-container { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; padding: 20px 85px 20px 30px; box-sizing: border-box; }
+        #capture-area { background: var(--card); padding: 25px; border-radius: 24px; width: 100%; max-width: 950px; height: 100%; max-height: 70vh; display: flex; flex-direction: column; border: 1px solid var(--border); box-shadow: 0 10px 40px rgba(0,0,0,0.03); }
+        .grid-container { flex: 1; display: grid; gap: 2px; margin: 5px 0; align-content: stretch; }
+        .view-years { grid-template-columns: repeat(10, 1fr); gap: 12px; }
+        .view-months { grid-template-columns: repeat(24, 1fr); gap: 4px; }
+        .view-weeks { grid-template-columns: repeat(52, 1fr); gap: 1.5px; }
+
+        .cell { background: var(--future); border: 0.5px solid var(--border); border-radius: 1px; cursor: pointer; transition: 0.3s; }
+        .cell.is-past { background: var(--past); border: none; }
+        .cell.happy { background: var(--happy) !important; box-shadow: 0 0 8px var(--happy); }
+        .cell.hard { background: var(--hard) !important; }
+
+        /* 底部 Dock */
+        .dock-bar { width: 100%; background: var(--card); border-top: 1px solid var(--border); padding: 15px 0 calc(15px + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
+        .dock-content { width: 92%; max-width: 850px; display: flex; gap: 10px; align-items: flex-end; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+        .label { font-size: 9px; font-weight: 800; opacity: 0.4; letter-spacing: 1px; }
+        input, button { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; outline: none; box-sizing: border-box; }
+        button { background: var(--text); color: var(--bg); border: none; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.2s; }
+        button:active { transform: scale(0.96); }
+
+        /* 自定义通用弹窗系统 */
+        #modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); z-index: 3000; display: none; align-items: center; justify-content: center; opacity: 0; transition: 0.3s; }
+        .modal-card { background: var(--card); padding: 25px; border-radius: 24px; width: 90%; max-width: 380px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); transform: scale(0.9); transition: 0.4s var(--spring); }
+        .mood-box { display: flex; gap: 5px; background: var(--bg); padding: 4px; border-radius: 12px; margin: 15px 0; }
+        .mood-opt { flex: 1; padding: 8px; border-radius: 8px; text-align: center; cursor: pointer; font-size: 12px; font-weight: 600; }
+        .mood-opt.active.happy { background: var(--happy); color: #000; }
+        .mood-opt.active.hard { background: var(--hard); color: #fff; }
+        .mood-opt.active.none { background: var(--text); color: var(--bg); }
+        textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: inherit; resize: none; box-sizing: border-box; margin-bottom: 10px; }
+
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <button class="theme-toggle-fixed" id="theme-btn">🌓</button>
+
+    <div id="modal-overlay">
+        <div class="modal-card" id="modal-card">
+            <div id="modal-body"></div>
+            <div id="modal-footer" style="display:flex; gap:10px; margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <section class="intro-page">
+        <div class="intro-content">
+            <div class="intro-title">人生不是用来加速的</div>
+            <div class="intro-text">
+                一生约三万天，细碎如沙。<br>
+                在这里，我们用“周”作为刻度，记录那些被看见的质感。<br>
+                <b>向下翻动</b>，开启生命地图。
+            </div>
+            <button style="padding: 12px 30px; border-radius: 20px;" onclick="window.scrollTo(0, window.innerHeight)">进入我的世界</button>
+        </div>
+    </section>
+
+    <div class="side-ctrl" id="side-ctrl">
+        <div class="zoom-panel">
+            <span style="font-size:13px; font-weight:900; opacity:0.6">周</span>
+            <div class="v-slider-box">
+                <input type="range" min="1" max="3" value="3" step="1" class="v-range" id="zoom-range">
+                <div id="clock-thumb" class="clock-icon">🕒</div>
+            </div>
+            <span style="font-size:13px; font-weight:900; opacity:0.6">年</span>
+        </div>
+    </div>
+
+    <section class="main-page">
+        <div class="map-container">
+            <div id="capture-area">
+                <div id="grid" class="grid-container view-years"></div>
+            </div>
+        </div>
+        <div class="dock-bar">
+            <div class="dock-content">
+                <div class="input-group"><span class="label">Birthday</span><input type="date" id="birth-input"></div>
+                <div class="input-group" style="flex:1.8"><span class="label">Locate Date</span>
+                    <div style="display:flex; gap:5px">
+                        <input type="date" id="search-input" style="flex:1">
+                        <button id="search-btn">跳转</button>
+                        <button onclick="document.getElementById('search-input').value=''" style="padding:0 8px; background:var(--border); color:var(--text)">✕</button>
+                    </div>
+                </div>
+                <div class="input-group" style="flex:1.2"><span class="label">Project</span>
+                    <div style="display:flex; gap:5px">
+                        <button onclick="exportData()" style="flex:1; background:var(--border); color:var(--text)">导出</button>
+                        <button onclick="document.getElementById('import-file').click()" style="flex:1; background:var(--border); color:var(--text)">导入</button>
+                        <button onclick="confirmClearAll()" style="padding:0 8px; background:#ff3b30; color:#fff">清</button>
+                        <input type="file" id="import-file" style="display:none" onchange="importData(event)">
+                    </div>
+                </div>
+                <button onclick="saveImage()" style="background:var(--accent); color:white; padding:0 15px">保存</button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        let zoomLevel = 3, lifeData = JSON.parse(localStorage.getItem('life_ultra_final')) || {}, currentIdx = null, tempMood = '';
+        const gridEl = document.getElementById('grid'), zoomRange = document.getElementById('zoom-range'), clockThumb = document.getElementById('clock-thumb'), sideCtrl = document.getElementById('side-ctrl'), modalOverlay = document.getElementById('modal-overlay');
+
+        // 通用弹窗核心控制
+        function showModal(contentHtml, footerButtons) {
+            document.getElementById('modal-body').innerHTML = contentHtml;
+            const footer = document.getElementById('modal-footer');
+            footer.innerHTML = '';
+            footerButtons.forEach(btn => {
+                const b = document.createElement('button');
+                b.innerText = btn.text;
+                Object.assign(b.style, btn.style || {});
+                b.onclick = () => { btn.action(); };
+                footer.appendChild(b);
+            });
+            modalOverlay.style.display = 'flex';
+            setTimeout(() => { modalOverlay.style.opacity = '1'; document.getElementById('modal-card').style.transform = 'scale(1)'; }, 10);
+        }
+
+        function hideModal() {
+            modalOverlay.style.opacity = '0';
+            document.getElementById('modal-card').style.transform = 'scale(0.9)';
+            setTimeout(() => { modalOverlay.style.display = 'none'; }, 300);
+        }
+
+        // 业务：编辑记录
+        function openEditModal(idx) {
+            currentIdx = idx;
+            const d = lifeData[idx] || { n: '', m: '' };
+            tempMood = d.m;
+            const body = `
+                <div style="font-weight:800; text-align:center; margin-bottom:15px;">记录这一周</div>
+                <div class="mood-box">
+                    <div class="mood-opt ${tempMood==='happy'?'active happy':''}" id="m-happy" onclick="updateMood('happy')">✨ 开心</div>
+                    <div class="mood-opt ${!tempMood?'active none':''}" id="m-none" onclick="updateMood('')">☁️ 平凡</div>
+                    <div class="mood-opt ${tempMood==='hard'?'active hard':''}" id="m-hard" onclick="updateMood('hard')">⛈️ 艰难</div>
+                </div>
+                <textarea id="m-note" rows="4" placeholder="写下你的感悟...">${d.n}</textarea>
+            `;
+            const footer = [
+                { text: '清空本周', style: {background:'#ff3b30', color:'#fff'}, action: () => confirmResetItem(idx) },
+                { text: '取消', style: {background:'var(--border)', color:'var(--text)'}, action: hideModal },
+                { text: '保存', style: {background:'var(--accent)', color:'#fff', flex: '1'}, action: saveItem }
+            ];
+            showModal(body, footer);
+        }
+
+        function updateMood(m) {
+            tempMood = m;
+            document.querySelectorAll('.mood-opt').forEach(el => el.classList.remove('active', 'happy', 'hard', 'none'));
+            const map = {happy:'m-happy', hard:'m-hard', '': 'm-none'};
+            document.getElementById(map[m]).classList.add('active', m || 'none');
+        }
+
+        function saveItem() {
+            lifeData[currentIdx] = { n: document.getElementById('m-note').value, m: tempMood };
+            localStorage.setItem('life_ultra_final', JSON.stringify(lifeData));
+            hideModal(); render();
+        }
+
+        function confirmResetItem(idx) {
+            showModal('<div style="text-align:center; padding:10px;">确定要抹除这一周的记忆吗？</div>', [
+                { text: '保留', action: () => openEditModal(idx) },
+                { text: '确定抹除', style: {background:'#ff3b30', color:'#fff'}, action: () => { delete lifeData[idx]; localStorage.setItem('life_ultra_final', JSON.stringify(lifeData)); hideModal(); render(); } }
+            ]);
+        }
+
+        function confirmClearAll() {
+            showModal('<div style="text-align:center; padding:10px; font-weight:800; color:#ff3b30;">危险操作<br><span style="font-weight:400; font-size:13px; color:var(--text);">这将清空所有已保存的记录且不可恢复。</span></div>', [
+                { text: '点错了', action: hideModal },
+                { text: '彻底清空', style: {background:'#ff3b30', color:'#fff'}, action: () => { lifeData = {}; localStorage.removeItem('life_ultra_final'); hideModal(); render(); } }
+            ]);
+        }
+
+        // 基础逻辑
+        function render() {
+            const bday = localStorage.getItem('user_bday'), start = bday ? new Date(bday) : null, now = new Date();
+            let total, className, passed;
+            if (zoomLevel == 1) { total = 5200; className = 'view-weeks'; passed = start ? Math.floor((now - start) / 604800000) : 0; }
+            else if (zoomLevel == 2) { total = 1200; className = 'view-months'; passed = start ? Math.floor((now - start) / 2629800000) : 0; }
+            else { total = 100; className = 'view-years'; passed = start ? Math.floor((now - start) / 31557600000) : 0; }
+            gridEl.innerHTML = ''; gridEl.className = `grid-container ${className}`;
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < total; i++) {
+                const cell = document.createElement('div'); cell.className = 'cell';
+                if (i < passed) { cell.classList.add('is-past'); if (zoomLevel == 1 && lifeData[i]?.m) cell.classList.add(lifeData[i].m); }
+                cell.onclick = () => { if(zoomLevel == 1 && i < passed) openEditModal(i); }; frag.appendChild(cell);
+            }
+            gridEl.appendChild(frag); if(bday) document.getElementById('birth-input').value = bday;
+        }
+
+        zoomRange.oninput = (e) => {
+            zoomLevel = parseInt(e.target.value);
+            clockThumb.style.transform = `translateY(${(zoomLevel - 2) * -70}px)`;
+            const area = document.getElementById('capture-area'); area.style.opacity = "0.4";
+            setTimeout(() => { render(); area.style.opacity = "1"; }, 150);
+        };
+
+        window.onscroll = () => { if (window.scrollY > window.innerHeight * 0.4) sideCtrl.classList.add('show'); else sideCtrl.classList.remove('show'); };
+        document.getElementById('birth-input').onchange = (e) => { localStorage.setItem('user_bday', e.target.value); render(); };
+        document.getElementById('theme-btn').onclick = () => { document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark'); };
+        
+        document.getElementById('search-btn').onclick = () => {
+            const val = document.getElementById('search-input').value, bday = localStorage.getItem('user_bday');
+            if (!bday || !val) return;
+            let idx = Math.floor((new Date(val) - new Date(bday)) / 604800000);
+            if (idx >= 0 && idx < 5200) { zoomLevel = 1; zoomRange.value = 1; clockThumb.style.transform = `translateY(70px)`; render(); openEditModal(idx); }
+        };
+
+        function exportData() {
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({b: localStorage.getItem('user_bday'), d: lifeData})], {type: 'application/json'}));
+            a.download = 'LifeBackup.json'; a.click();
+        }
+        function importData(e) {
+            const reader = new FileReader(); reader.onload = (ev) => {
+                try {
+                    const res = JSON.parse(ev.target.result); 
+                    if(res.b) localStorage.setItem('user_bday', res.b);
+                    if(res.d) { lifeData = res.d; localStorage.setItem('life_ultra_final', JSON.stringify(lifeData)); }
+                    render();
+                } catch(e) { showModal('文件读取失败，请确保格式正确。', [{text:'知道了', action: hideModal}]); }
+            }; reader.readAsText(e.target.files[0]);
+        }
+        function saveImage() { html2canvas(document.querySelector("#capture-area"), { scale: 3, backgroundColor: null }).then(canvas => {
+            const a = document.createElement('a'); a.href = canvas.toDataURL(); a.download = 'LifeMap.png'; a.click();
+        }); }
+        window.onload = () => { render(); clockThumb.style.transform = `translateY(-70px)`; };
+    </script>
+</body>
+</html>
