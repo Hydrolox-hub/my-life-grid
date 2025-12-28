@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>人生 5200 格 </title>
+    <title>人生 5200 格 - 遇见自己</title>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <style>
         :root {
@@ -21,9 +21,9 @@
 
         html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
         body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, sans-serif; transition: background 0.8s var(--ios); overflow-x: hidden; }
+        
         section { height: 100vh; width: 100vw; scroll-snap-align: start; position: relative; overflow: hidden; display: flex; flex-direction: column; }
 
-        /* 固定主题切换 */
         .theme-toggle-fixed {
             position: fixed; right: 25px; top: 25px; width: 44px; height: 44px; border-radius: 50%; 
             background: var(--card); border: 1px solid var(--border); cursor: pointer;
@@ -31,13 +31,11 @@
             z-index: 2000; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
         }
 
-        /* 引导页 */
         .intro-page { justify-content: center; align-items: center; text-align: center; }
         .intro-content { max-width: 600px; padding: 20px; animation: fadeInUp 1.2s var(--ios); }
         .intro-title { font-size: 2.2rem; font-weight: 800; color: var(--accent); margin-bottom: 20px; }
         .intro-text { font-size: 1rem; line-height: 2; opacity: 0.7; margin-bottom: 40px; }
 
-        /* 侧边滑块 */
         .side-ctrl { 
             position: fixed; right: 25px; top: 50%; transform: translateY(-50%); 
             display: flex; flex-direction: column; align-items: center; gap: 15px; 
@@ -51,29 +49,45 @@
         input[type="range"].v-range::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 40px; opacity: 0; }
         .clock-icon { position: absolute; pointer-events: none; font-size: 26px; z-index: 920; transition: transform 0.3s var(--spring); }
 
-        /* 主地图区 */
-        .map-container { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; padding: 20px 85px 20px 30px; box-sizing: border-box; }
-        #capture-area { background: var(--card); padding: 25px; border-radius: 24px; width: 100%; max-width: 950px; height: 100%; max-height: 70vh; display: flex; flex-direction: column; border: 1px solid var(--border); box-shadow: 0 10px 40px rgba(0,0,0,0.03); }
+        .main-page { justify-content: flex-end; }
+        .map-container { 
+            flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; 
+            padding: 20px 85px 20px 30px; box-sizing: border-box; 
+        }
+        #capture-area { 
+            background: var(--card); padding: 25px; border-radius: 24px; 
+            width: 100%; max-width: 950px; height: 100%; max-height: 70vh;
+            display: flex; flex-direction: column; border: 1px solid var(--border);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.03); box-sizing: border-box;
+        }
+
         .grid-container { flex: 1; display: grid; gap: 2px; margin: 5px 0; align-content: stretch; }
         .view-years { grid-template-columns: repeat(10, 1fr); gap: 12px; }
         .view-months { grid-template-columns: repeat(24, 1fr); gap: 4px; }
         .view-weeks { grid-template-columns: repeat(52, 1fr); gap: 1.5px; }
 
-        .cell { background: var(--future); border: 0.5px solid var(--border); border-radius: 1px; cursor: pointer; transition: 0.3s; }
+        .cell { background: var(--future); border: 0.5px solid var(--border); border-radius: 1px; cursor: pointer; position: relative; transition: 0.3s; }
         .cell.is-past { background: var(--past); border: none; }
         .cell.happy { background: var(--happy) !important; box-shadow: 0 0 8px var(--happy); }
         .cell.hard { background: var(--hard) !important; }
 
-        /* 底部 Dock */
+        .cell:hover { z-index: 10; }
+        .cell:hover::after {
+            content: ''; position: absolute; top: 50%; left: 50%; 
+            width: calc(100% + 6px); height: auto; aspect-ratio: 1/1;
+            background: inherit; border: 2.5px solid var(--accent); border-radius: 4px;
+            transform: translate(-50%, -50%); box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            pointer-events: none; z-index: 20; animation: bounceIn 0.3s var(--spring) forwards;
+        }
+        .view-years .cell:hover::after { width: calc(100% + 15px); }
+
         .dock-bar { width: 100%; background: var(--card); border-top: 1px solid var(--border); padding: 15px 0 calc(15px + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
         .dock-content { width: 92%; max-width: 850px; display: flex; gap: 10px; align-items: flex-end; }
         .input-group { display: flex; flex-direction: column; gap: 5px; flex: 1; }
         .label { font-size: 9px; font-weight: 800; opacity: 0.4; letter-spacing: 1px; }
         input, button { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; outline: none; box-sizing: border-box; }
         button { background: var(--text); color: var(--bg); border: none; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.2s; }
-        button:active { transform: scale(0.96); }
 
-        /* 自定义通用弹窗系统 */
         #modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); z-index: 3000; display: none; align-items: center; justify-content: center; opacity: 0; transition: 0.3s; }
         .modal-card { background: var(--card); padding: 25px; border-radius: 24px; width: 90%; max-width: 380px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); transform: scale(0.9); transition: 0.4s var(--spring); }
         .mood-box { display: flex; gap: 5px; background: var(--bg); padding: 4px; border-radius: 12px; margin: 15px 0; }
@@ -81,8 +95,9 @@
         .mood-opt.active.happy { background: var(--happy); color: #000; }
         .mood-opt.active.hard { background: var(--hard); color: #fff; }
         .mood-opt.active.none { background: var(--text); color: var(--bg); }
-        textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: inherit; resize: none; box-sizing: border-box; margin-bottom: 10px; }
+        textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: inherit; resize: none; box-sizing: border-box; }
 
+        @keyframes bounceIn { 0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
@@ -150,36 +165,27 @@
     </section>
 
     <script>
-        let zoomLevel = 3, lifeData = JSON.parse(localStorage.getItem('life_ultra_final')) || {}, currentIdx = null, tempMood = '';
+        let zoomLevel = 3, lifeData = JSON.parse(localStorage.getItem('life_final_v1')) || {}, currentIdx = null, tempMood = '';
         const gridEl = document.getElementById('grid'), zoomRange = document.getElementById('zoom-range'), clockThumb = document.getElementById('clock-thumb'), sideCtrl = document.getElementById('side-ctrl'), modalOverlay = document.getElementById('modal-overlay');
 
-        // 通用弹窗核心控制
         function showModal(contentHtml, footerButtons) {
             document.getElementById('modal-body').innerHTML = contentHtml;
-            const footer = document.getElementById('modal-footer');
-            footer.innerHTML = '';
+            const footer = document.getElementById('modal-footer'); footer.innerHTML = '';
             footerButtons.forEach(btn => {
-                const b = document.createElement('button');
-                b.innerText = btn.text;
-                Object.assign(b.style, btn.style || {});
-                b.onclick = () => { btn.action(); };
-                footer.appendChild(b);
+                const b = document.createElement('button'); b.innerText = btn.text;
+                Object.assign(b.style, btn.style || {}); b.onclick = () => btn.action(); footer.appendChild(b);
             });
             modalOverlay.style.display = 'flex';
             setTimeout(() => { modalOverlay.style.opacity = '1'; document.getElementById('modal-card').style.transform = 'scale(1)'; }, 10);
         }
 
         function hideModal() {
-            modalOverlay.style.opacity = '0';
-            document.getElementById('modal-card').style.transform = 'scale(0.9)';
+            modalOverlay.style.opacity = '0'; document.getElementById('modal-card').style.transform = 'scale(0.9)';
             setTimeout(() => { modalOverlay.style.display = 'none'; }, 300);
         }
 
-        // 业务：编辑记录
         function openEditModal(idx) {
-            currentIdx = idx;
-            const d = lifeData[idx] || { n: '', m: '' };
-            tempMood = d.m;
+            currentIdx = idx; const d = lifeData[idx] || { n: '', m: '' }; tempMood = d.m;
             const body = `
                 <div style="font-weight:800; text-align:center; margin-bottom:15px;">记录这一周</div>
                 <div class="mood-box">
@@ -187,44 +193,23 @@
                     <div class="mood-opt ${!tempMood?'active none':''}" id="m-none" onclick="updateMood('')">☁️ 平凡</div>
                     <div class="mood-opt ${tempMood==='hard'?'active hard':''}" id="m-hard" onclick="updateMood('hard')">⛈️ 艰难</div>
                 </div>
-                <textarea id="m-note" rows="4" placeholder="写下你的感悟...">${d.n}</textarea>
-            `;
-            const footer = [
+                <textarea id="m-note" rows="4" placeholder="写下你的感悟...">${d.n}</textarea>`;
+            showModal(body, [
                 { text: '清空本周', style: {background:'#ff3b30', color:'#fff'}, action: () => confirmResetItem(idx) },
                 { text: '取消', style: {background:'var(--border)', color:'var(--text)'}, action: hideModal },
                 { text: '保存', style: {background:'var(--accent)', color:'#fff', flex: '1'}, action: saveItem }
-            ];
-            showModal(body, footer);
+            ]);
         }
 
         function updateMood(m) {
-            tempMood = m;
-            document.querySelectorAll('.mood-opt').forEach(el => el.classList.remove('active', 'happy', 'hard', 'none'));
-            const map = {happy:'m-happy', hard:'m-hard', '': 'm-none'};
-            document.getElementById(map[m]).classList.add('active', m || 'none');
+            tempMood = m; document.querySelectorAll('.mood-opt').forEach(el => el.classList.remove('active', 'happy', 'hard', 'none'));
+            const map = {happy:'m-happy', hard:'m-hard', '': 'm-none'}; document.getElementById(map[m]).classList.add('active', m || 'none');
         }
 
-        function saveItem() {
-            lifeData[currentIdx] = { n: document.getElementById('m-note').value, m: tempMood };
-            localStorage.setItem('life_ultra_final', JSON.stringify(lifeData));
-            hideModal(); render();
-        }
+        function saveItem() { lifeData[currentIdx] = { n: document.getElementById('m-note').value, m: tempMood }; localStorage.setItem('life_final_v1', JSON.stringify(lifeData)); hideModal(); render(); }
+        function confirmResetItem(idx) { showModal('<div style="text-align:center; padding:10px;">确定要抹除记录吗？</div>', [{ text: '保留', action: () => openEditModal(idx) }, { text: '确定抹除', style: {background:'#ff3b30', color:'#fff'}, action: () => { delete lifeData[idx]; localStorage.setItem('life_final_v1', JSON.stringify(lifeData)); hideModal(); render(); } }]); }
+        function confirmClearAll() { showModal('<div style="text-align:center; padding:10px; font-weight:800; color:#ff3b30;">彻底清空所有记录？</div>', [{ text: '取消', action: hideModal }, { text: '确定清空', style: {background:'#ff3b30', color:'#fff'}, action: () => { lifeData = {}; localStorage.removeItem('life_final_v1'); hideModal(); render(); } }]); }
 
-        function confirmResetItem(idx) {
-            showModal('<div style="text-align:center; padding:10px;">确定要抹除这一周的记忆吗？</div>', [
-                { text: '保留', action: () => openEditModal(idx) },
-                { text: '确定抹除', style: {background:'#ff3b30', color:'#fff'}, action: () => { delete lifeData[idx]; localStorage.setItem('life_ultra_final', JSON.stringify(lifeData)); hideModal(); render(); } }
-            ]);
-        }
-
-        function confirmClearAll() {
-            showModal('<div style="text-align:center; padding:10px; font-weight:800; color:#ff3b30;">危险操作<br><span style="font-weight:400; font-size:13px; color:var(--text);">这将清空所有已保存的记录且不可恢复。</span></div>', [
-                { text: '点错了', action: hideModal },
-                { text: '彻底清空', style: {background:'#ff3b30', color:'#fff'}, action: () => { lifeData = {}; localStorage.removeItem('life_ultra_final'); hideModal(); render(); } }
-            ]);
-        }
-
-        // 基础逻辑
         function render() {
             const bday = localStorage.getItem('user_bday'), start = bday ? new Date(bday) : null, now = new Date();
             let total, className, passed;
@@ -266,11 +251,9 @@
         function importData(e) {
             const reader = new FileReader(); reader.onload = (ev) => {
                 try {
-                    const res = JSON.parse(ev.target.result); 
-                    if(res.b) localStorage.setItem('user_bday', res.b);
-                    if(res.d) { lifeData = res.d; localStorage.setItem('life_ultra_final', JSON.stringify(lifeData)); }
-                    render();
-                } catch(e) { showModal('文件读取失败，请确保格式正确。', [{text:'知道了', action: hideModal}]); }
+                    const res = JSON.parse(ev.target.result); if(res.b) localStorage.setItem('user_bday', res.b);
+                    if(res.d) { lifeData = res.d; localStorage.setItem('life_final_v1', JSON.stringify(lifeData)); } render();
+                } catch(e) { showModal('文件读取失败', [{text:'OK', action: hideModal}]); }
             }; reader.readAsText(e.target.files[0]);
         }
         function saveImage() { html2canvas(document.querySelector("#capture-area"), { scale: 3, backgroundColor: null }).then(canvas => {
